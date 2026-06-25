@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>SSN Manager - Ultra Compact Lineup</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, 'Segoe UI', 'Roboto', sans-serif; }
+        body { background: #0a0a0a; background-image: radial-gradient(circle at 10% 20%, #2c0808, #000000); padding-bottom: 80px; }
+        .brand-bar { background: #0f0f0f; backdrop-filter: blur(10px); padding: 6px 10px; display: flex; align-items: center; gap: 6px; border-bottom: 2px solid #c00000; position: sticky; top: 0; z-index: 99; flex-wrap: wrap; }
+        .brand-bar img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: white; }
+        .brand-bar h1 { color: #e0e0e0; font-size: 1rem; letter-spacing: 1px; }
+        .season-controls { display: flex; align-items: center; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+        .season-select { background: #2a2a2a; color: white; border: 1px solid #b00000; border-radius: 30px; padding: 3px 8px; font-size: 0.7rem; }
+        .season-btn { background: #b00000; border: none; color: white; padding: 3px 8px; border-radius: 30px; font-weight: bold; cursor: pointer; font-size: 0.65rem; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #0f0f0f; backdrop-filter: blur(10px); display: flex; justify-content: space-around; padding: 4px 8px; border-top: 1px solid #b00000; z-index: 100; }
+        .nav-item { background: none; border: none; color: #9e9e9e; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 9px; font-weight: 500; cursor: pointer; padding: 4px 6px; border-radius: 20px; transition: 0.2s; }
+        .nav-item i { font-size: 16px; }
+        .nav-item.active { background: #b00000; color: white; }
+        .container { max-width: 650px; margin: 0 auto; padding: 10px 8px 16px; }
+        .section { display: none; animation: fade 0.2s ease; }
+        .section.active-section { display: block; }
+        @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .card { background: rgba(20,20,20,0.92); border-radius: 18px; padding: 10px; margin-bottom: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); backdrop-filter: blur(2px); border: 1px solid #b00000; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1rem; border-left: 4px solid #e60000; padding-left: 8px; margin-bottom: 8px; color: #f0f0f0; }
+        .btn { background: #b00000; border: none; color: white; padding: 4px 10px; border-radius: 30px; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; }
+        .formation-selector { margin-bottom: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .formation-selector label { color: #e0e0e0; font-weight: bold; font-size: 0.8rem; }
+        .formation-selector select { background: #2a2a2a; color: white; border: 1px solid #b00000; border-radius: 30px; padding: 3px 8px; font-size: 0.7rem; }
+        .pitch { background: linear-gradient(145deg, #1a1a1a, #0a0a0a); border-radius: 20px; padding: 8px 4px; border: 2px solid #b00000; box-shadow: inset 0 0 0 1px rgba(200,0,0,0.2), 0 4px 8px black; overflow-x: auto; }
+        .formation { display: flex; flex-direction: column; gap: 6px; }
+        .pitch-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
+        .pitch-slot { background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border-radius: 40px; min-width: 48px; padding: 3px 2px; text-align: center; border: 1px solid #c00000; transition: 0.1s; color: #f0f0f0; font-size: 7px; cursor: grab; flex: 0 0 auto; }
+        .pitch-slot:active { cursor: grabbing; }
+        .pitch-slot.drag-over { background: #b00000; border: 2px solid #ff5555; transform: scale(1.02); }
+        .player-icon img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; border: 1px solid #b00000; pointer-events: none; background: #222; }
+        .player-name-small { font-size: 6px; font-weight: bold; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44px; }
+        .pos-label { font-size: 6px; background: rgba(0,0,0,0.6); display: inline-block; padding: 1px 4px; border-radius: 20px; margin-top: 1px; }
+        .bench-area { margin-top: 10px; background: #1a1a1a; border-radius: 18px; padding: 6px; border: 1px solid #b00000; }
+        .bench-title { color: #e60000; font-weight: bold; font-size: 0.7rem; margin-bottom: 6px; }
+        .bench-players { display: flex; flex-wrap: wrap; gap: 5px; }
+        .bench-card { background: #2a2a2a; border-radius: 20px; padding: 3px 8px; display: flex; align-items: center; gap: 4px; cursor: grab; border: 1px solid #b00000; transition: 0.1s; }
+        .bench-card:active { cursor: grabbing; }
+        .bench-card.drag-over { background: #b00000; border: 2px solid #ff8888; }
+        .bench-card img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+        .bench-card span { color: #e0e0e0; font-size: 9px; }
+        .player-list-item { background: #1f1f1f; border-radius: 14px; padding: 8px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border: 1px solid #b00000; cursor: pointer; transition: 0.1s; }
+        .player-list-item:hover { background: #2f2f2f; }
+        .player-list-item div, .player-list-item strong { color: #f0f0f0; }
+        .player-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #333; }
+        .stats-badge { background: #b00000; color: white; border-radius: 20px; padding: 2px 6px; font-size: 9px; }
+        .player-actions { display: flex; gap: 10px; align-items: center; }
+        .player-actions i { font-size: 14px; cursor: pointer; }
+        .modal { position: fixed; top:0; left:0; right:0; background: rgba(0,0,0,0.9); height: 100%; display: flex; align-items: center; justify-content: center; z-index: 1000; visibility: hidden; opacity: 0; transition: 0.2s; }
+        .modal.active { visibility: visible; opacity: 1; }
+        .modal-card { background: #1e1e1e; width: 95%; max-width: 600px; max-height: 85vh; overflow-y: auto; border-radius: 24px; padding: 14px; border: 1px solid #b00000; }
+        .modal-card h3 { color: #f0f0f0; margin-bottom: 10px; font-size: 1rem; }
+        input, select { width: 100%; padding: 6px; margin: 4px 0; border-radius: 30px; border: 1px solid #b00000; background: #2a2a2a; color: white; }
+        .flex-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; justify-content: center; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .stat-grid-item { background: #2a2a2a; border-radius: 14px; padding: 8px; text-align: center; color: #f0f0f0; font-size: 0.75rem; }
+        .stat-grid-item div:first-child { font-size: 18px; font-weight: 800; }
+        #performanceDetails p { color: #ddd; margin: 4px 0; font-size: 0.8rem; }
+        .match-stats-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9px; }
+        .match-stats-table th, .match-stats-table td { border-bottom: 1px solid #b00000; padding: 4px 2px; text-align: center; color: #ddd; }
+        .match-stats-table input { width: 36px; margin: 0; text-align: center; display: inline-block; padding: 2px; font-size: 9px; }
+        .match-stats-table button { background: none; border: none; color: #e60000; cursor: pointer; font-size: 10px; }
+        .profile-stats { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; background: #2a2a2a; border-radius: 20px; padding: 8px; justify-content: space-around; }
+        .profile-stat { text-align: center; font-size: 9px; }
+        .profile-stat .value { font-size: 16px; font-weight: bold; color: #e60000; }
+        .match-buttons { display: flex; gap: 10px; margin-top: 4px; }
+        .compare-row { display: flex; justify-content: space-between; background: #2a2a2a; border-radius: 20px; padding: 4px; margin-bottom: 4px; font-size: 0.75rem; }
+        .compare-player { flex: 1; text-align: center; }
+        .compare-title { font-weight: bold; margin: 8px 0 4px; color: #e60000; }
+        .small-btn { background: #b00000; border: none; color: white; padding: 3px 8px; border-radius: 20px; cursor: pointer; font-size: 10px; margin-left: 4px; }
+        .pitch-row { justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div class="brand-bar">
+    <img src="icon.png" alt="SSN Icon" onerror="this.src='https://via.placeholder.com/26?text=SSN'">
+    <h1>SSN Manager</h1>
+    <div class="season-controls">
+        <select id="seasonSelect" class="season-select"></select>
+        <button id="addSeasonBtn" class="season-btn"><i class="fas fa-plus"></i> New</button>
+        <button id="editSeasonBtn" class="season-btn"><i class="fas fa-edit"></i> Rename</button>
+        <button id="deleteSeasonBtn" class="season-btn"><i class="fas fa-trash-alt"></i> Delete</button>
+    </div>
+</div>
+
+<div class="container" id="appContainer">
+    <div id="statsSection" class="section active-section">
+        <div class="card"><div class="card-header">📊 Team Performance</div><div id="teamStatsGrid" class="stat-grid"></div></div>
+        <div class="card"><div class="card-header">⭐ Key Metrics</div><div id="performanceDetails"></div></div>
+    </div>
+    <div id="playersSection" class="section">
+        <div class="card"><div class="card-header"><span>👥 Squad & Statistics</span><button class="btn" id="addPlayerBtn"><i class="fas fa-plus"></i> Add Player</button></div><div id="playersListContainer"></div></div>
+    </div>
+    <div id="lineupSection" class="section">
+        <div class="card">
+            <div class="card-header">⚽ Starting XI (Drag & Drop)</div>
+            <div class="formation-selector"><label>Formation:</label><select id="formationSelect">
+                <option value="4-3-3">4-3-3</option><option value="4-4-2">4-4-2</option><option value="4-4-2 Diamond">4-4-2 Diamond</option>
+                <option value="3-4-3 Wide">3-4-3 Wide</option><option value="3-3-1-3">3-4-3 Diamond</option><option value="3-5-2">3-5-2</option>
+                <option value="4-2-3-1">4-2-3-1</option><option value="4-5-1">4-5-1</option><option value="5-3-2">5-3-2</option>
+                <option value="5-4-1">5-4-1</option><option value="4-1-4-1">4-1-4-1</option><option value="4-3-2-1 (Xmas)">4-3-2-1</option>
+                <option value="4-2-2-2">4-2-2-2</option><option value="3-6-1">3-6-1</option><option value="4-4-1-1">4-4-1-1</option><option value="3-4-1-2">3-4-1-2</option>
+            </select></div>
+            <div class="pitch" id="footballPitch"></div>
+            <div class="bench-area"><div class="bench-title"><i class="fas fa-chair"></i> Bench (drag onto pitch to swap)</div><div id="benchContainer" class="bench-players"></div></div>
+            <button class="btn" id="saveLineupBtn" style="margin-top:8px; width:100%"><i class="fas fa-save"></i> Save Lineup</button>
+        </div>
+    </div>
+    <div id="matchesSection" class="section">
+        <div class="card"><div class="card-header"><span>🏟 Match History</span><button class="btn" id="addMatchBtn"><i class="fas fa-plus"></i> Add Match</button></div><div id="matchesListContainer"></div></div>
+    </div>
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-item" data-tab="stats"><i class="fas fa-chart-line"></i><span>Stats</span></button>
+    <button class="nav-item" data-tab="players"><i class="fas fa-users"></i><span>Players</span></button>
+    <button class="nav-item" data-tab="lineup"><i class="fas fa-futbol"></i><span>Lineup</span></button>
+    <button class="nav-item" data-tab="matches"><i class="fas fa-calendar-alt"></i><span>Matches</span></button>
+</div>
+
+<div id="genericModal" class="modal">
+    <div class="modal-card"><h3 id="modalTitle">Title</h3><div id="modalBody"></div><div class="flex-row" id="modalButtons"></div></div>
+</div>
+
+<script>
+    // ---------- SEASONS SYSTEM (unchanged) ----------
+    let appData = {
+        seasons: {},
+        currentSeasonId: null
+    };
+
+    const FORMATIONS = {
+        "4-3-3": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["RCM","CDM","LCM"], ["RW","ST","LW"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", RCM:"RCM", CDM:"CDM", LCM:"LCM", RW:"RW", ST:"ST", LW:"LW" } },
+        "4-4-2": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["RM","RCM","LCM","LM"], ["RST","LST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", RM:"RM", RCM:"RCM", LCM:"LCM", LM:"LM", RST:"RST", LST:"LST" } },
+        "4-4-2 Diamond": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["CDM"], ["RCM","LCM"], ["CAM"], ["RST","LST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", CDM:"CDM", RCM:"RCM", LCM:"LCM", CAM:"CAM", RST:"RST", LST:"LST" } },
+        "3-4-3 Wide": { rows: [["GK"], ["RCB","CB","LCB"], ["RM","RCM","LCM","LM"], ["RW","ST","LW"]], defaultLabels: { GK:"GK", RCB:"RCB", CB:"CB", LCB:"LCB", RM:"RM", RCM:"RCM", LCM:"LCM", LM:"LM", RW:"RW", ST:"ST", LW:"LW" } },
+        "3-3-1-3": { rows: [["GK"], ["LCB","CB","RCB"], ["LWB","CM","RWB"], ["CAM"], ["LW","ST","RW"]], defaultLabels: { GK:"GK", LCB:"LCB", CB:"CB", RCB:"RCB", LWB:"LWB", CM:"CM", RWB:"RWB", CAM:"CAM", LW:"LW", ST:"ST", RW:"RW" } },
+        "3-5-2": { rows: [["GK"], ["LCB","CB","RCB"], ["LWB","LCM","CM","RCM","RWB"], ["LST","RST"]], defaultLabels: { GK:"GK", LCB:"LCB", CB:"CB", RCB:"RCB", LWB:"LWB", LCM:"LCM", CM:"CM", RCM:"RCM", RWB:"RWB", LST:"LST", RST:"RST" } },
+        "4-2-3-1": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["LCDM","RCDM"], ["RAM","CAM","LAM"], ["ST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", LCDM:"LCDM", RCDM:"RCDM", RAM:"RAM", CAM:"CAM", LAM:"LAM", ST:"ST" } },
+        "4-5-1": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["RM","RCM","CM","LCM","LM"], ["ST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", RM:"RM", RCM:"RCM", CM:"CM", LCM:"LCM", LM:"LM", ST:"ST" } },
+        "5-3-2": { rows: [["GK"], ["RWB","RCB","CB","LCB","LWB"], ["RCM","CM","LCM"], ["RST","LST"]], defaultLabels: { GK:"GK", RWB:"RWB", RCB:"RCB", CB:"CB", LCB:"LCB", LWB:"LWB", RCM:"RCM", CM:"CM", LCM:"LCM", RST:"RST", LST:"LST" } },
+        "5-4-1": { rows: [["GK"], ["RWB","RCB","CB","LCB","LWB"], ["RM","RCM","LCM","LM"], ["ST"]], defaultLabels: { GK:"GK", RWB:"RWB", RCB:"RCB", CB:"CB", LCB:"LCB", LWB:"LWB", RM:"RM", RCM:"RCM", LCM:"LCM", LM:"LM", ST:"ST" } },
+        "4-1-4-1": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["CDM"], ["RM","RCM","LCM","LM"], ["ST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", CDM:"CDM", RM:"RM", RCM:"RCM", LCM:"LCM", LM:"LM", ST:"ST" } },
+        "4-3-2-1 (Xmas)": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["RCM","CM","LCM"], ["LAM","RAM"], ["ST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", RCM:"RCM", CM:"CM", LCM:"LCM", LAM:"LAM", RAM:"RAM", ST:"ST" } },
+        "4-2-2-2": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["LCDM","RCDM"], ["LM","RM"], ["LST","RST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", LCDM:"LCDM", RCDM:"RCDM", LM:"LM", RM:"RM", LST:"LST", RST:"RST" } },
+        "3-6-1": { rows: [["GK"], ["LCB","CB","RCB"], ["LM","LCM","CM","RCM","RM","CAM"], ["ST"]], defaultLabels: { GK:"GK", LCB:"LCB", CB:"CB", RCB:"RCB", LM:"LM", LCM:"LCM", CM:"CM", RCM:"RCM", RM:"RM", CAM:"CAM", ST:"ST" } },
+        "4-4-1-1": { rows: [["GK"], ["RB","RCB","LCB","LB"], ["RM","RCM","LCM","LM"], ["CAM"], ["ST"]], defaultLabels: { GK:"GK", RB:"RB", RCB:"RCB", LCB:"LCB", LB:"LB", RM:"RM", RCM:"RCM", LCM:"LCM", LM:"LM", CAM:"CAM", ST:"ST" } },
+        "3-4-1-2": { rows: [["GK"], ["LCB","CB","RCB"], ["LM","LCM","RCM","RM"], ["CAM"], ["LST","RST"]], defaultLabels: { GK:"GK", LCB:"LCB", CB:"CB", RCB:"RCB", LM:"LM", LCM:"LCM", RCM:"RCM", RM:"RM", CAM:"CAM", LST:"LST", RST:"RST" } }
+    };
+
+    function getCurrentSeason() {
+        if (!appData.currentSeasonId || !appData.seasons[appData.currentSeasonId]) {
+            const defaultId = "season_1";
+            if (!appData.seasons[defaultId]) {
+                appData.seasons[defaultId] = {
+                    name: "Season 1",
+                    players: [],
+                    matches: [],
+                    lineup: [],
+                    formation: "4-3-3",
+                    playerMatchStats: []
+                };
+            }
+            appData.currentSeasonId = defaultId;
+        }
+        return appData.seasons[appData.currentSeasonId];
+    }
+
+    function saveSeasons() {
+        localStorage.setItem("ssn_app_seasons", JSON.stringify(appData));
+    }
+
+    function loadSeasons() {
+        const saved = localStorage.getItem("ssn_app_seasons");
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                appData.seasons = parsed.seasons || {};
+                appData.currentSeasonId = parsed.currentSeasonId || null;
+                if (Object.keys(appData.seasons).length === 0) createDefaultSeason();
+                if (!appData.currentSeasonId || !appData.seasons[appData.currentSeasonId]) {
+                    appData.currentSeasonId = Object.keys(appData.seasons)[0];
+                }
+            } catch(e) { createDefaultSeason(); }
+        } else { createDefaultSeason(); }
+        const season = getCurrentSeason();
+        if (!season.players) season.players = [];
+        if (!season.matches) season.matches = [];
+        if (!season.lineup) season.lineup = [];
+        if (!season.formation) season.formation = "4-3-3";
+        if (!season.playerMatchStats) season.playerMatchStats = [];
+        if (season.lineup.length !== 11) initDefaultLineupForSeason(season);
+        fixLineupForSeason(season);
+        recalcPlayerTotalsForSeason(season);
+        saveSeasons();
+    }
+
+    function createDefaultSeason() {
+        const defaultId = "season_" + Date.now();
+        appData.seasons[defaultId] = {
+            name: "Season 1",
+            players: [],
+            matches: [],
+            lineup: [],
+            formation: "4-3-3",
+            playerMatchStats: []
+        };
+        appData.currentSeasonId = defaultId;
+        addDefaultPlayersToSeason(appData.seasons[defaultId]);
+    }
+
+    function addDefaultPlayersToSeason(season) {
+        season.players = [
+            {id:1,name:"Alisson",position:"GK",photo:"https://randomuser.me/api/portraits/men/1.jpg"},
+            {id:2,name:"Trent",position:"RB",photo:"https://randomuser.me/api/portraits/men/2.jpg"},
+            {id:3,name:"Van Dijk",position:"CB",photo:"https://randomuser.me/api/portraits/men/3.jpg"},
+            {id:4,name:"Konaté",position:"CB",photo:"https://randomuser.me/api/portraits/men/4.jpg"},
+            {id:5,name:"Robertson",position:"LB",photo:"https://randomuser.me/api/portraits/men/5.jpg"},
+            {id:6,name:"Fabinho",position:"CDM",photo:"https://randomuser.me/api/portraits/men/6.jpg"},
+            {id:7,name:"Henderson",position:"CM",photo:"https://randomuser.me/api/portraits/men/7.jpg"},
+            {id:8,name:"Thiago",position:"CAM",photo:"https://randomuser.me/api/portraits/men/8.jpg"},
+            {id:9,name:"Salah",position:"RW",photo:"https://randomuser.me/api/portraits/men/9.jpg"},
+            {id:10,name:"Núñez",position:"ST",photo:"https://randomuser.me/api/portraits/men/10.jpg"},
+            {id:11,name:"Díaz",position:"LW",photo:"https://randomuser.me/api/portraits/men/11.jpg"}
+        ];
+        season.matches = [];
+        season.playerMatchStats = [];
+        initDefaultLineupForSeason(season);
+    }
+
+    function initDefaultLineupForSeason(season) {
+        const ids = season.players.map(p => p.id);
+        season.lineup = [];
+        for (let i = 0; i < 11; i++) {
+            season.lineup.push(ids[i % ids.length]);
+        }
+    }
+
+    function fixLineupForSeason(season) {
+        const valid = season.players.map(p => p.id);
+        if (season.lineup.length !== 11) initDefaultLineupForSeason(season);
+        season.lineup = season.lineup.map(pid => valid.includes(pid) ? pid : (season.players[0]?.id || null));
+        if (season.lineup.includes(null)) initDefaultLineupForSeason(season);
+    }
+
+    function recalcPlayerTotalsForSeason(season) {
+        for (let p of season.players) {
+            let stats = season.playerMatchStats.filter(s => s.playerId === p.id);
+            p.goals = stats.reduce((s,ss)=>s+ss.goals,0);
+            p.assists = stats.reduce((s,ss)=>s+ss.assists,0);
+            p.appearances = stats.length;
+            let sumRatings = stats.reduce((s,ss)=>s+ss.rating,0);
+            p.avgRating = stats.length ? sumRatings / stats.length : 0;
+            p.keyPasses = stats.reduce((s,ss)=>s+(ss.keyPasses||0),0);
+            p.tackles = stats.reduce((s,ss)=>s+(ss.tackles||0),0);
+            p.dribbles = stats.reduce((s,ss)=>s+(ss.dribbles||0),0);
+            p.yellowCards = stats.reduce((s,ss)=>s+(ss.yellowCards||0),0);
+            p.redCards = stats.reduce((s,ss)=>s+(ss.redCards||0),0);
+            p.goalAssist = p.goals + p.assists;
+        }
+    }
+
+    function updateSeasonDropdown() {
+        const select = document.getElementById("seasonSelect");
+        if (!select) return;
+        select.innerHTML = "";
+        for (const [id, season] of Object.entries(appData.seasons)) {
+            const option = document.createElement("option");
+            option.value = id;
+            option.textContent = season.name || "Unnamed Season";
+            if (id === appData.currentSeasonId) option.selected = true;
+            select.appendChild(option);
+        }
+    }
+
+    function switchSeason(seasonId) {
+        appData.currentSeasonId = seasonId;
+        saveSeasons();
+        const season = getCurrentSeason();
+        updateSeasonDropdown();
+        if (activeTab === 'stats') renderTeamStats();
+        if (activeTab === 'players') renderPlayers();
+        if (activeTab === 'lineup') renderLineup();
+        if (activeTab === 'matches') renderMatches();
+    }
+
+    function addNewSeason() {
+        const seasonName = prompt("Enter season name:", "Season " + (Object.keys(appData.seasons).length + 1));
+        if (!seasonName) return;
+        const newId = "season_" + Date.now();
+        appData.seasons[newId] = {
+            name: seasonName,
+            players: [],
+            matches: [],
+            lineup: [],
+            formation: "4-3-3",
+            playerMatchStats: []
+        };
+        addDefaultPlayersToSeason(appData.seasons[newId]);
+        appData.currentSeasonId = newId;
+        saveSeasons();
+        updateSeasonDropdown();
+        if (activeTab === 'stats') renderTeamStats();
+        if (activeTab === 'players') renderPlayers();
+        if (activeTab === 'lineup') renderLineup();
+        if (activeTab === 'matches') renderMatches();
+    }
+
+    function renameSeason() {
+        const season = getCurrentSeason();
+        const newName = prompt("Enter new season name:", season.name);
+        if (newName && newName.trim()) {
+            season.name = newName.trim();
+            saveSeasons();
+            updateSeasonDropdown();
+        }
+    }
+
+    function deleteSeason() {
+        if (Object.keys(appData.seasons).length <= 1) {
+            alert("Cannot delete the only season. Add another season first.");
+            return;
+        }
+        if (confirm(`Delete season "${getCurrentSeason().name}"? All data in this season will be lost.`)) {
+            delete appData.seasons[appData.currentSeasonId];
+            appData.currentSeasonId = Object.keys(appData.seasons)[0];
+            saveSeasons();
+            updateSeasonDropdown();
+            if (activeTab === 'stats') renderTeamStats();
+            if (activeTab === 'players') renderPlayers();
+            if (activeTab === 'lineup') renderLineup();
+            if (activeTab === 'matches') renderMatches();
+        }
+    }
+
+    // ---------- RENDER FUNCTIONS (unchanged except minor style adaptations) ----------
+    function renderTeamStats() {
+        const season = getCurrentSeason();
+        recalcPlayerTotalsForSeason(season);
+        let pl = season.players, m = season.matches;
+        let tg = pl.reduce((s,p)=>s+p.goals,0), ta = pl.reduce((s,p)=>s+p.assists,0);
+        let topScorer = pl.reduce((a,b)=> a.goals>b.goals?a:b, pl[0]||{name:"-",goals:0});
+        let topAssist = pl.reduce((a,b)=> a.assists>b.assists?a:b, pl[0]||{name:"-",assists:0});
+        let avgR = pl.length ? (pl.reduce((s,p)=>s+p.avgRating,0)/pl.length).toFixed(1) : 0;
+        let totalYC = pl.reduce((s,p)=>s+(p.yellowCards||0),0);
+        let totalRC = pl.reduce((s,p)=>s+(p.redCards||0),0);
+        let w=0,d=0,l=0; m.forEach(mt=>{if(mt.goalsFor>mt.goalsAgainst)w++;else if(mt.goalsFor===mt.goalsAgainst)d++;else l++;});
+        let wr = m.length ? ((w/m.length)*100).toFixed(0) : 0;
+        document.getElementById("teamStatsGrid").innerHTML = `
+            <div class="stat-grid-item"><div>${tg}</div><div>Goals</div></div>
+            <div class="stat-grid-item"><div>${ta}</div><div>Assists</div></div>
+            <div class="stat-grid-item"><div>${topScorer.name}</div><div>Top Scorer (${topScorer.goals})</div></div>
+            <div class="stat-grid-item"><div>${topAssist.name}</div><div>Top Assist (${topAssist.assists})</div></div>
+            <div class="stat-grid-item"><div>${avgR}</div><div>Avg Rating</div></div>
+            <div class="stat-grid-item"><div>${wr}%</div><div>Win Rate</div></div>
+            <div class="stat-grid-item"><div>${totalYC}</div><div>Yellow Cards</div></div>
+            <div class="stat-grid-item"><div>${totalRC}</div><div>Red Cards</div></div>
+        `;
+        document.getElementById("performanceDetails").innerHTML = `<p>🏆 W/D/L: ${w} - ${d} - ${l}</p><p>⚽ Avg Poss: ${m.length?(m.reduce((a,b)=>a+b.possession,0)/m.length).toFixed(1):0}%</p><p>📊 Avg xG: ${m.length?(m.reduce((a,b)=>a+b.xg,0)/m.length).toFixed(2):0}</p>`;
+    }
+
+    function renderPlayers() {
+        const season = getCurrentSeason();
+        let cont = document.getElementById("playersListContainer");
+        if (!cont) return;
+        if (!season.players.length) { cont.innerHTML = "<div class='card'>No players. Add some.</div>"; return; }
+        cont.innerHTML = season.players.map(p => `<div class="player-list-item" data-id="${p.id}"><img src="${p.photo||'https://via.placeholder.com/55'}" class="player-avatar" onerror="this.src='https://via.placeholder.com/55'"><div style="flex:2"><div><strong>${p.name}</strong> <span class="stats-badge">${p.position}</span></div><div style="font-size:11px">⚽ ${p.goals} | 🎯 ${p.assists} | 🏟️ ${p.appearances} | 🧩 G/A: ${p.goalAssist}</div><div>⭐ Avg: ${p.avgRating.toFixed(1)}</div></div><div class="player-actions"><i class="fas fa-camera edit-photo" data-id="${p.id}" style="color:#e60000"></i><i class="fas fa-chart-line compare-player" data-id="${p.id}" style="color:#e60000" title="Compare"></i><i class="fas fa-trash-alt delete-player" data-id="${p.id}" style="color:#b00000"></i></div></div>`).join('');
+        document.querySelectorAll('.delete-player').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); if(confirm("Delete player?")) deletePlayerFromSeason(parseInt(btn.dataset.id)); }));
+        document.querySelectorAll('.edit-photo').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openPhoto(parseInt(btn.dataset.id)); }));
+        document.querySelectorAll('.compare-player').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); openCompareModal(parseInt(btn.dataset.id)); }));
+        document.querySelectorAll('.player-list-item').forEach(row => row.addEventListener('click', (e) => { if(e.target.classList.contains('edit-photo')||e.target.classList.contains('delete-player')||e.target.classList.contains('compare-player')) return; openPlayerProfile(parseInt(row.dataset.id)); }));
+    }
+
+    function deletePlayerFromSeason(id) {
+        const season = getCurrentSeason();
+        season.players = season.players.filter(p=>p.id!==id);
+        season.playerMatchStats = season.playerMatchStats.filter(s=>s.playerId!==id);
+        if (season.players.length) { let first = season.players[0].id; season.lineup = season.lineup.map(pid=>pid===id?first:pid); }
+        else season.lineup = new Array(11).fill(null);
+        saveSeasons(); renderPlayers(); renderLineup(); renderTeamStats();
+    }
+
+    function openPhoto(pid) {
+        const season = getCurrentSeason();
+        let p = season.players.find(p=>p.id===pid);
+        document.getElementById("modalTitle").innerText = `Upload photo for ${p.name}`;
+        document.getElementById("modalBody").innerHTML = `<input type="file" id="photoFile" accept="image/*">`;
+        let btnDiv = document.getElementById("modalButtons");
+        btnDiv.innerHTML = `<button class="btn" id="modalConfirmBtn">Upload</button><button class="btn" id="modalCancelBtn">Cancel</button>`;
+        let modal = document.getElementById("genericModal");
+        modal.classList.add("active");
+        let savePhoto = () => {
+            let file = document.getElementById("photoFile").files[0];
+            if (file) {
+                let reader = new FileReader();
+                reader.onload = e => { p.photo = e.target.result; saveSeasons(); renderPlayers(); renderLineup(); };
+                reader.readAsDataURL(file);
+            }
+            modal.classList.remove("active");
+        };
+        document.getElementById("modalConfirmBtn").onclick = savePhoto;
+        document.getElementById("modalCancelBtn").onclick = () => modal.classList.remove("active");
+    }
+
+    function openCompareModal(selectedId = null) {
+        const season = getCurrentSeason();
+        let players = season.players;
+        if (players.length < 2) { alert("Need at least 2 players to compare."); return; }
+        let options = players.map(p => `<option value="${p.id}">${p.name} (${p.position})</option>`).join('');
+        let preselected1 = selectedId !== null ? selectedId : players[0].id;
+        let preselected2 = (selectedId !== null && players[1] && players[1].id !== selectedId) ? players[1].id : (players[0].id === preselected1 ? (players[1]?.id || players[0].id) : players[0].id);
+        let html = `
+            <div class="flex-row"><select id="compareP1" style="flex:1">${options}</select><select id="compareP2" style="flex:1">${options}</select></div>
+            <button id="doCompare" class="btn">Compare</button>
+            <div id="compareResult"></div>
+        `;
+        document.getElementById("modalTitle").innerText = "Compare Players";
+        document.getElementById("modalBody").innerHTML = html;
+        let btnDiv = document.getElementById("modalButtons");
+        btnDiv.innerHTML = `<button class="btn" id="closeCompareBtn">Close</button>`;
+        let modal = document.getElementById("genericModal");
+        modal.classList.add("active");
+        document.getElementById("compareP1").value = preselected1;
+        document.getElementById("compareP2").value = preselected2;
+        document.getElementById("doCompare").onclick = () => {
+            let p1 = players.find(p=>p.id==document.getElementById("compareP1").value);
+            let p2 = players.find(p=>p.id==document.getElementById("compareP2").value);
+            if (!p1 || !p2) return;
+            let resultHtml = `<div class="compare-title">${p1.name} vs ${p2.name}</div>
+            <div class="compare-row"><div class="compare-player">${p1.name}</div><div class="compare-player">${p2.name}</div></div>
+            <div class="compare-row"><div class="compare-player">⚽ Goals: ${p1.goals}</div><div class="compare-player">⚽ Goals: ${p2.goals}</div></div>
+            <div class="compare-row"><div class="compare-player">🎯 Assists: ${p1.assists}</div><div class="compare-player">🎯 Assists: ${p2.assists}</div></div>
+            <div class="compare-row"><div class="compare-player">🧩 G/A: ${p1.goalAssist}</div><div class="compare-player">🧩 G/A: ${p2.goalAssist}</div></div>
+            <div class="compare-row"><div class="compare-player">🏟️ Apps: ${p1.appearances}</div><div class="compare-player">🏟️ Apps: ${p2.appearances}</div></div>
+            <div class="compare-row"><div class="compare-player">⭐ Avg Rating: ${p1.avgRating.toFixed(1)}</div><div class="compare-player">⭐ Avg Rating: ${p2.avgRating.toFixed(1)}</div></div>
+            <div class="compare-row"><div class="compare-player">🔑 KP: ${p1.keyPasses||0}</div><div class="compare-player">🔑 KP: ${p2.keyPasses||0}</div></div>
+            <div class="compare-row"><div class="compare-player">🛡️ Tackles: ${p1.tackles||0}</div><div class="compare-player">🛡️ Tackles: ${p2.tackles||0}</div></div>
+            <div class="compare-row"><div class="compare-player">💨 Dribbles: ${p1.dribbles||0}</div><div class="compare-player">💨 Dribbles: ${p2.dribbles||0}</div></div>
+            <div class="compare-row"><div class="compare-player">🟨 YC: ${p1.yellowCards||0}</div><div class="compare-player">🟨 YC: ${p2.yellowCards||0}</div></div>
+            <div class="compare-row"><div class="compare-player">🟥 RC: ${p1.redCards||0}</div><div class="compare-player">🟥 RC: ${p2.redCards||0}</div></div>`;
+            document.getElementById("compareResult").innerHTML = resultHtml;
+        };
+        document.getElementById("closeCompareBtn").onclick = () => modal.classList.remove("active");
+        document.getElementById("doCompare").click();
+    }
+
+    function openPlayerProfile(pid) {
+        const season = getCurrentSeason();
+        let player = season.players.find(p=>p.id===pid);
+        if (!player) return;
+        recalcPlayerTotalsForSeason(season);
+        let playerStats = season.playerMatchStats.filter(s => s.playerId === pid);
+        if (playerStats.length === 0) {
+            let html = `<div class="profile-stats">
+                <div class="profile-stat"><div class="value">0</div><div>Goals</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Assists</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>G/A</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Apps</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Avg Rating</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>KP</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Tackles</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Dribbles</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Yellow</div></div>
+                <div class="profile-stat"><div class="value">0</div><div>Red</div></div>
+            </div>
+            <p style="text-align:center; color:#aaa; margin:16px;">No match statistics recorded yet.</p>`;
+            document.getElementById("modalTitle").innerText = `${player.name} - Match Log & Stats`;
+            document.getElementById("modalBody").innerHTML = html;
+            let btnDiv = document.getElementById("modalButtons");
+            btnDiv.innerHTML = `<button class="btn" id="profileCloseBtn">Close</button>`;
+            let modal = document.getElementById("genericModal");
+            modal.classList.add("active");
+            document.getElementById("profileCloseBtn").onclick = () => modal.classList.remove("active");
+            return;
+        }
+        let rows = "";
+        for (let stat of playerStats) {
+            let match = season.matches.find(m => m.id === stat.matchId);
+            if (!match) continue;
+            rows += `<tr data-matchid="${stat.matchId}">
+                <td style="white-space: nowrap;">${match.opponent}<br><span style="font-size:10px">${match.date}</span></td>
+                <td><input type="number" class="match-goals" value="${stat.goals}" min="0" step="1" style="width:36px"></td>
+                <td><input type="number" class="match-assists" value="${stat.assists}" min="0" step="1" style="width:36px"></td>
+                <td><input type="number" class="match-rating" value="${stat.rating}" min="0" max="10" step="0.1" style="width:42px"></td>
+                <td><input type="number" class="match-kp" value="${stat.keyPasses||0}" min="0" step="1" style="width:36px"></td>
+                <td><input type="number" class="match-tackles" value="${stat.tackles||0}" min="0" step="1" style="width:36px"></td>
+                <td><input type="number" class="match-dribbles" value="${stat.dribbles||0}" min="0" step="1" style="width:36px"></td>
+                <td><input type="number" class="match-yc" value="${stat.yellowCards||0}" min="0" step="1" style="width:36px"></td>
+                <td><input type="number" class="match-rc" value="${stat.redCards||0}" min="0" step="1" style="width:36px"></td>
+                <td><button class="delete-match-stat" data-matchid="${stat.matchId}" style="color:#ff5555"><i class="fas fa-trash-alt"></i></button></td>
+            </tr>`;
+        }
+        let html = `<div class="profile-stats">
+            <div class="profile-stat"><div class="value">${player.goals}</div><div>Goals</div></div>
+            <div class="profile-stat"><div class="value">${player.assists}</div><div>Assists</div></div>
+            <div class="profile-stat"><div class="value">${player.goalAssist}</div><div>G/A</div></div>
+            <div class="profile-stat"><div class="value">${player.appearances}</div><div>Apps</div></div>
+            <div class="profile-stat"><div class="value">${player.avgRating.toFixed(1)}</div><div>Avg Rating</div></div>
+            <div class="profile-stat"><div class="value">${player.keyPasses||0}</div><div>KP</div></div>
+            <div class="profile-stat"><div class="value">${player.tackles||0}</div><div>Tackles</div></div>
+            <div class="profile-stat"><div class="value">${player.dribbles||0}</div><div>Dribbles</div></div>
+            <div class="profile-stat"><div class="value">${player.yellowCards||0}</div><div>Yellow</div></div>
+            <div class="profile-stat"><div class="value">${player.redCards||0}</div><div>Red</div></div>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="match-stats-table">
+                <thead><tr><th>Match</th><th>G</th><th>A</th><th>Rtg</th><th>KP</th><th>Tck</th><th>Drb</th><th>YC</th><th>RC</th><th></th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>`;
+        document.getElementById("modalTitle").innerText = `${player.name} - Match Log & Stats`;
+        document.getElementById("modalBody").innerHTML = html;
+        let btnDiv = document.getElementById("modalButtons");
+        btnDiv.innerHTML = `<button class="btn" id="profileSaveBtn">Save Changes</button><button class="btn" id="profileCloseBtn">Close</button>`;
+        let modal = document.getElementById("genericModal");
+        modal.classList.add("active");
+        document.getElementById("profileSaveBtn").onclick = () => {
+            let trs = document.querySelectorAll('.match-stats-table tbody tr');
+            for (let tr of trs) {
+                let mid = parseInt(tr.dataset.matchid);
+                let goals = parseInt(tr.querySelector('.match-goals').value)||0;
+                let assists = parseInt(tr.querySelector('.match-assists').value)||0;
+                let rating = parseFloat(tr.querySelector('.match-rating').value)||0;
+                let kp = parseInt(tr.querySelector('.match-kp').value)||0;
+                let tackles = parseInt(tr.querySelector('.match-tackles').value)||0;
+                let dribbles = parseInt(tr.querySelector('.match-dribbles').value)||0;
+                let yc = parseInt(tr.querySelector('.match-yc').value)||0;
+                let rc = parseInt(tr.querySelector('.match-rc').value)||0;
+                let stat = season.playerMatchStats.find(s => s.playerId === pid && s.matchId === mid);
+                if (stat) {
+                    stat.goals = goals; stat.assists = assists; stat.rating = rating;
+                    stat.keyPasses = kp; stat.tackles = tackles; stat.dribbles = dribbles;
+                    stat.yellowCards = yc; stat.redCards = rc;
+                }
+            }
+            saveSeasons(); recalcPlayerTotalsForSeason(season); renderPlayers(); renderTeamStats(); modal.classList.remove("active");
+        };
+        document.getElementById("profileCloseBtn").onclick = () => modal.classList.remove("active");
+        document.querySelectorAll('.delete-match-stat').forEach(btn => btn.onclick = (e) => {
+            let mid = parseInt(btn.dataset.matchid);
+            if (confirm(`Remove ${player.name} from this match?`)) {
+                season.playerMatchStats = season.playerMatchStats.filter(s => !(s.playerId===pid && s.matchId===mid));
+                saveSeasons(); recalcPlayerTotalsForSeason(season); renderPlayers(); renderTeamStats(); openPlayerProfile(pid);
+            }
+        });
+    }
+
+    function addMatchModal() {
+        const season = getCurrentSeason();
+        let playersHtml = "<h4>Select players who played</h4>";
+        for (let p of season.players) {
+            playersHtml += `<div style="margin-bottom:6px; border-bottom:1px solid #b00000; padding:4px"><input type="checkbox" id="play_${p.id}" checked> <strong>${p.name}</strong>
+            <div style="margin-left:16px; display:flex; flex-wrap:wrap; gap:4px;"><label style="font-size:10px;">G: <input type="number" id="goals_${p.id}" value="0" min="0" style="width:36px"></label>
+            <label style="font-size:10px;">A: <input type="number" id="assists_${p.id}" value="0" min="0" style="width:36px"></label>
+            <label style="font-size:10px;">Rtg: <input type="number" id="rating_${p.id}" value="6.0" min="0" max="10" step="0.1" style="width:42px"></label>
+            <label style="font-size:10px;">KP: <input type="number" id="kp_${p.id}" value="0" min="0" style="width:36px"></label>
+            <label style="font-size:10px;">Tck: <input type="number" id="tackles_${p.id}" value="0" min="0" style="width:36px"></label>
+            <label style="font-size:10px;">Drb: <input type="number" id="dribbles_${p.id}" value="0" min="0" style="width:36px"></label>
+            <label style="font-size:10px;">YC: <input type="number" id="yc_${p.id}" value="0" min="0" style="width:36px"></label>
+            <label style="font-size:10px;">RC: <input type="number" id="rc_${p.id}" value="0" min="0" style="width:36px"></label></div></div>`;
+        }
+        document.getElementById("modalBody").innerHTML = `<label>Opponent</label><input id="newOpp"><label>Date</label><input id="newDate"><label>GF</label><input id="newGF" value="0"><label>GA</label><input id="newGA" value="0"><label>Poss%</label><input id="newPos" value="50"><label>Shots</label><input id="newShots" value="10"><label>SOT</label><input id="newSon" value="4"><label>xG</label><input id="newXg" value="1.2">${playersHtml}`;
+        document.getElementById("modalTitle").innerText = "Add New Match";
+        let btnDiv = document.getElementById("modalButtons");
+        btnDiv.innerHTML = `<button class="btn" id="saveMatchBtn">Save Match</button><button class="btn" id="exitMatchBtn">Exit</button>`;
+        let modal = document.getElementById("genericModal");
+        modal.classList.add("active");
+        let saveMatch = () => {
+            let newId = Date.now();
+            let newMatch = {
+                id: newId,
+                opponent: document.getElementById("newOpp").value || "Unknown",
+                date: document.getElementById("newDate").value || "today",
+                goalsFor: parseInt(document.getElementById("newGF").value)||0,
+                goalsAgainst: parseInt(document.getElementById("newGA").value)||0,
+                possession: parseFloat(document.getElementById("newPos").value)||0,
+                shots: parseInt(document.getElementById("newShots").value)||0,
+                shotsOnTarget: parseInt(document.getElementById("newSon").value)||0,
+                xg: parseFloat(document.getElementById("newXg").value)||0
+            };
+            season.matches.push(newMatch);
+            for (let p of season.players) {
+                if (document.getElementById(`play_${p.id}`).checked) {
+                    let goals = parseInt(document.getElementById(`goals_${p.id}`).value)||0;
+                    let assists = parseInt(document.getElementById(`assists_${p.id}`).value)||0;
+                    let rating = parseFloat(document.getElementById(`rating_${p.id}`).value)||0;
+                    let kp = parseInt(document.getElementById(`kp_${p.id}`).value)||0;
+                    let tackles = parseInt(document.getElementById(`tackles_${p.id}`).value)||0;
+                    let dribbles = parseInt(document.getElementById(`dribbles_${p.id}`).value)||0;
+                    let yc = parseInt(document.getElementById(`yc_${p.id}`).value)||0;
+                    let rc = parseInt(document.getElementById(`rc_${p.id}`).value)||0;
+                    season.playerMatchStats.push({ playerId: p.id, matchId: newId, goals, assists, rating, keyPasses:kp, tackles, dribbles, yellowCards:yc, redCards:rc });
+                }
+            }
+            saveSeasons(); recalcPlayerTotalsForSeason(season); renderMatches(); renderPlayers(); renderTeamStats(); modal.classList.remove("active");
+        };
+        document.getElementById("saveMatchBtn").onclick = saveMatch;
+        document.getElementById("exitMatchBtn").onclick = () => modal.classList.remove("active");
+    }
+
+    function renderMatches() {
+        const season = getCurrentSeason();
+        let cont = document.getElementById("matchesListContainer");
+        if (!cont) return;
+        if (!season.matches.length) { cont.innerHTML = "<div class='card'>No matches recorded.</div>"; return; }
+        cont.innerHTML = season.matches.map(m => `<div class="player-list-item" style="flex-direction:column; align-items:flex-start">
+            <div><strong>${m.opponent}</strong> (${m.date})</div>
+            <div>Score: ${m.goalsFor} - ${m.goalsAgainst}</div>
+            <div class="flex-row"><span>💨 Poss: ${m.possession}%</span><span>🎯 Shots: ${m.shots}</span><span>📊 xG: ${m.xg}</span><span>🎯 SOT: ${m.shotsOnTarget}</span></div>
+            <div class="match-buttons"><button class="btn edit-match" data-id="${m.id}"><i class="fas fa-edit"></i> Edit</button><button class="btn delete-match" data-id="${m.id}"><i class="fas fa-trash-alt"></i> Delete</button></div>
+        </div>`).join('');
+        document.querySelectorAll('.edit-match').forEach(btn => btn.onclick = () => editMatch(parseInt(btn.dataset.id)));
+        document.querySelectorAll('.delete-match').forEach(btn => btn.onclick = () => { 
+            if (confirm("Delete this match?")) {
+                let mid = parseInt(btn.dataset.id);
+                season.matches = season.matches.filter(m => m.id !== mid);
+                season.playerMatchStats = season.playerMatchStats.filter(s => s.matchId !== mid);
+                saveSeasons();
+                recalcPlayerTotalsForSeason(season);
+                renderMatches();
+                renderPlayers();
+                renderTeamStats();
+            }
+        });
+    }
+
+    function editMatch(mid) {
+        const season = getCurrentSeason();
+        let m = season.matches.find(m=>m.id===mid);
+        if (!m) return;
+        document.getElementById("modalTitle").innerText = "Edit Match";
+        document.getElementById("modalBody").innerHTML = `<label>Opponent</label><input id="eOpp" value="${m.opponent}"><label>Date</label><input id="eDate" value="${m.date}"><label>GF</label><input id="eGF" value="${m.goalsFor}"><label>GA</label><input id="eGA" value="${m.goalsAgainst}"><label>Poss%</label><input id="ePos" value="${m.possession}"><label>Shots</label><input id="eShots" value="${m.shots}"><label>SOT</label><input id="eSon" value="${m.shotsOnTarget}"><label>xG</label><input id="eXg" value="${m.xg}">`;
+        let btnDiv = document.getElementById("modalButtons");
+        btnDiv.innerHTML = `<button class="btn" id="saveEditBtn">Save</button><button class="btn" id="exitEditBtn">Exit</button>`;
+        let modal = document.getElementById("genericModal");
+        modal.classList.add("active");
+        let saveEdit = () => {
+            m.opponent = document.getElementById("eOpp").value;
+            m.date = document.getElementById("eDate").value;
+            m.goalsFor = parseInt(document.getElementById("eGF").value)||0;
+            m.goalsAgainst = parseInt(document.getElementById("eGA").value)||0;
+            m.possession = parseFloat(document.getElementById("ePos").value)||0;
+            m.shots = parseInt(document.getElementById("eShots").value)||0;
+            m.shotsOnTarget = parseInt(document.getElementById("eSon").value)||0;
+            m.xg = parseFloat(document.getElementById("eXg").value)||0;
+            saveSeasons(); renderMatches(); renderTeamStats(); modal.classList.remove("active");
+        };
+        document.getElementById("saveEditBtn").onclick = saveEdit;
+        document.getElementById("exitEditBtn").onclick = () => modal.classList.remove("active");
+    }
+
+    function addPlayerModal() {
+        const season = getCurrentSeason();
+        document.getElementById("modalTitle").innerText = "Add Player";
+        document.getElementById("modalBody").innerHTML = `<label>Name</label><input id="pName"><label>Position</label><input id="pPos"><label>Photo URL</label><input id="pPhoto">`;
+        let btnDiv = document.getElementById("modalButtons");
+        btnDiv.innerHTML = `<button class="btn" id="savePlayerBtn">Add Player</button><button class="btn" id="cancelPlayerBtn">Cancel</button>`;
+        let modal = document.getElementById("genericModal");
+        modal.classList.add("active");
+        let savePlayer = () => {
+            let newId = Date.now();
+            let newP = {
+                id: newId,
+                name: document.getElementById("pName").value || "New Player",
+                position: document.getElementById("pPos").value || "MID",
+                photo: document.getElementById("pPhoto").value || "https://via.placeholder.com/55"
+            };
+            season.players.push(newP);
+            saveSeasons(); renderPlayers(); renderLineup(); modal.classList.remove("active");
+        };
+        document.getElementById("savePlayerBtn").onclick = savePlayer;
+        document.getElementById("cancelPlayerBtn").onclick = () => modal.classList.remove("active");
+    }
+
+    // Drag & Drop Lineup
+    let dragSourceIndex = null, dragSourceBenchId = null;
+    function dragStartPitch(e, idx) { dragSourceIndex = idx; dragSourceBenchId = null; e.dataTransfer.setData("text/plain", `pitch:${idx}`); e.target.classList.add("dragging"); }
+    function dragStartBench(e, playerId) { dragSourceBenchId = playerId; dragSourceIndex = null; e.dataTransfer.setData("text/plain", `bench:${playerId}`); e.target.classList.add("dragging"); }
+    function dragEnd(e) { if(e.target) e.target.classList.remove("dragging"); dragSourceIndex = null; dragSourceBenchId = null; document.querySelectorAll('.drag-over').forEach(el=>el.classList.remove('drag-over')); }
+    function dragOver(e) { e.preventDefault(); if(e.currentTarget && !e.currentTarget.classList.contains('drag-over')) e.currentTarget.classList.add('drag-over'); }
+    function dragLeave(e) { if(e.currentTarget) e.currentTarget.classList.remove('drag-over'); }
+    function dropOnPitch(e, targetIndex) {
+        const season = getCurrentSeason();
+        e.preventDefault(); if(e.currentTarget) e.currentTarget.classList.remove('drag-over');
+        if (dragSourceIndex !== null && dragSourceBenchId === null) {
+            if (dragSourceIndex === targetIndex) return;
+            let temp = season.lineup[dragSourceIndex];
+            season.lineup[dragSourceIndex] = season.lineup[targetIndex];
+            season.lineup[targetIndex] = temp;
+            saveSeasons(); renderLineup(); dragSourceIndex = null;
+        } else if (dragSourceBenchId !== null && dragSourceIndex === null) {
+            let benchPlayerId = dragSourceBenchId;
+            let currentPitchPlayerId = season.lineup[targetIndex];
+            let existingIndex = season.lineup.indexOf(benchPlayerId);
+            if (existingIndex !== -1) { season.lineup[existingIndex] = currentPitchPlayerId; season.lineup[targetIndex] = benchPlayerId; }
+            else { season.lineup[targetIndex] = benchPlayerId; }
+            saveSeasons(); renderLineup(); dragSourceBenchId = null;
+        }
+    }
+    function dropOnBench(e, targetBenchPlayerId) {
+        const season = getCurrentSeason();
+        e.preventDefault(); if(e.currentTarget) e.currentTarget.classList.remove('drag-over');
+        if (dragSourceIndex !== null && dragSourceBenchId === null) {
+            let sourcePitchIndex = dragSourceIndex;
+            let sourcePlayerId = season.lineup[sourcePitchIndex];
+            let targetPitchIndex = season.lineup.indexOf(targetBenchPlayerId);
+            if (targetPitchIndex !== -1) { season.lineup[sourcePitchIndex] = targetBenchPlayerId; season.lineup[targetPitchIndex] = sourcePlayerId; }
+            else { season.lineup[sourcePitchIndex] = targetBenchPlayerId; }
+            saveSeasons(); renderLineup(); dragSourceIndex = null;
+        }
+    }
+
+    function renderLineup() {
+        const season = getCurrentSeason();
+        let starting = season.lineup;
+        let all = season.players;
+        let bench = all.filter(p => !starting.includes(p.id));
+        let formation = FORMATIONS[season.formation] || FORMATIONS["4-3-3"];
+        let rows = formation.rows;
+        let defaultLabels = formation.defaultLabels;
+        let flatPositions = [];
+        rows.forEach(row => row.forEach(p => flatPositions.push(p)));
+        let pitchHtml = `<div class="formation">`;
+        for (let row of rows) {
+            pitchHtml += `<div class="pitch-row">`;
+            for (let posKey of row) {
+                let idx = flatPositions.indexOf(posKey);
+                let pid = starting[idx] || null;
+                let player = all.find(p => p.id === pid);
+                let name = player ? player.name.substring(0,8) : "Empty";
+                let photo = player?.photo || "https://via.placeholder.com/22?text=⚽";
+                let label = defaultLabels[posKey] || posKey;
+                pitchHtml += `<div class="pitch-slot" draggable="true" data-pitch-idx="${idx}">
+                                <div class="player-icon"><img src="${photo}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;" onerror="this.src='https://via.placeholder.com/22'"></div>
+                                <div class="player-name-small">${name}</div>
+                                <div class="pos-label">${label}</div>
+                            </div>`;
+            }
+            pitchHtml += `</div>`;
+        }
+        pitchHtml += `</div>`;
+        document.getElementById("footballPitch").innerHTML = pitchHtml;
+        document.querySelectorAll('.pitch-slot').forEach(slot => {
+            let idx = parseInt(slot.dataset.pitchIdx);
+            slot.addEventListener('dragstart', (e) => dragStartPitch(e, idx));
+            slot.addEventListener('dragend', dragEnd);
+            slot.addEventListener('dragover', dragOver);
+            slot.addEventListener('dragleave', dragLeave);
+            slot.addEventListener('drop', (e) => { e.preventDefault(); dropOnPitch(e, idx); });
+        });
+        let benchDiv = document.getElementById("benchContainer");
+        if (bench.length === 0) benchDiv.innerHTML = "<div style='color:#aaa'>No substitutes</div>";
+        else {
+            benchDiv.innerHTML = bench.map(p => `<div class="bench-card" draggable="true" data-bench-pid="${p.id}"><img src="${p.photo||'https://via.placeholder.com/20'}" onerror="this.src='https://via.placeholder.com/20'"><span>${p.name}</span></div>`).join('');
+            document.querySelectorAll('.bench-card').forEach(card => {
+                let pid = parseInt(card.dataset.benchPid);
+                card.addEventListener('dragstart', (e) => dragStartBench(e, pid));
+                card.addEventListener('dragend', dragEnd);
+                card.addEventListener('dragover', dragOver);
+                card.addEventListener('dragleave', dragLeave);
+                card.addEventListener('drop', (e) => { e.preventDefault(); dropOnBench(e, pid); });
+            });
+        }
+    }
+
+    function saveLineup() { saveSeasons(); renderLineup(); alert("Lineup saved!"); }
+    function changeFormation() { const season = getCurrentSeason(); season.formation = document.getElementById("formationSelect").value; saveSeasons(); renderLineup(); }
+
+    let activeTab = "stats";
+    function switchTab(tab) {
+        activeTab = tab;
+        document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active-section'));
+        document.getElementById(`${tab}Section`).classList.add('active-section');
+        document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.nav-item[data-tab="${tab}"]`).classList.add('active');
+        if (tab === 'stats') renderTeamStats();
+        if (tab === 'players') renderPlayers();
+        if (tab === 'lineup') renderLineup();
+        if (tab === 'matches') renderMatches();
+    }
+
+    // Event listeners
+    document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById("addPlayerBtn").onclick = addPlayerModal;
+    document.getElementById("addMatchBtn").onclick = addMatchModal;
+    document.getElementById("saveLineupBtn").onclick = saveLineup;
+    document.getElementById("formationSelect").addEventListener("change", changeFormation);
+    document.getElementById("seasonSelect").addEventListener("change", (e) => switchSeason(e.target.value));
+    document.getElementById("addSeasonBtn").onclick = addNewSeason;
+    document.getElementById("editSeasonBtn").onclick = renameSeason;
+    document.getElementById("deleteSeasonBtn").onclick = deleteSeason;
+
+    loadSeasons();
+    const season = getCurrentSeason();
+    document.getElementById("formationSelect").value = season.formation;
+    updateSeasonDropdown();
+    switchTab("stats");
+</script>
+</body>
+</html>
